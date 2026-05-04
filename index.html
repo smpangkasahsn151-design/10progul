@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMP Angkasa Husein - Digital Pantauan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+        .bg-angkasa-blue { background-color: #003366; }
+        .bg-angkasa-orange { background-color: #FF8C00; }
+        .glass-effect { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .loader { border: 3px solid #f3f3f3; border-radius: 50%; border-top: 3px solid #FF8C00; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .input-focus:focus { outline: none; border-color: #FF8C00; box-shadow: 0 0 0 4px rgba(255, 140, 0, 0.1); }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #FF8C00; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <nav class="bg-angkasa-blue text-white py-4 px-6 shadow-xl sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-plane-departure text-xl text-orange-400"></i>
+                <span class="font-extrabold text-lg tracking-tight uppercase">SMP Angkasa Husein</span>
+            </div>
+            <div id="status-badge" class="flex items-center space-x-2 bg-blue-900/50 px-3 py-1 rounded-full text-[10px] font-bold">
+                <div id="status-indicator" class="w-2 h-2 bg-gray-400 rounded-full"></div>
+                <span id="status-text">MENGHUBUNGKAN...</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex items-center justify-center p-6">
+        <div class="max-w-xl w-full glass-effect rounded-[2.5rem] shadow-2xl p-8 border-t-8 border-angkasa-orange">
+            
+            <div class="mb-8 text-center">
+                <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">Pilih Menu Pantauan</label>
+                <select id="jenis-pantauan" onchange="updateUI()" class="w-full p-4 bg-slate-100 border-2 border-transparent rounded-2xl font-black text-slate-700 input-focus cursor-pointer transition-all">
+                    <option value="5S">PANTAUAN HARIAN 5S</option>
+                    <option value="RAPIH">KERAPIHAN HARIAN</option>
+                </select>
+            </div>
+
+            <div class="mb-8 text-center">
+                <h1 id="main-title" class="text-3xl font-extrabold text-slate-800 mb-2 transition-all">Pantauan Harian 5S</h1>
+                <p id="sub-title" class="text-slate-500 font-medium italic">Senyum, Salam, Sapa, Sopan, Santun</p>
+            </div>
+
+            <div class="space-y-6">
+                <!-- PENCARIAN NAMA -->
+                <div class="relative">
+                    <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Cari & Pilih Nama Siswa</label>
+                    <div class="relative">
+                        <input type="text" id="search-siswa" oninput="filterSiswa()" onfocus="showDropdown()" placeholder="Ketik nama siswa..." autocomplete="off" class="w-full p-4 bg-white border-2 border-slate-100 rounded-2xl input-focus font-bold text-slate-700 transition-all">
+                        <div class="absolute inset-y-0 right-0 flex items-center px-4 text-slate-400">
+                            <i class="fas fa-search text-sm"></i>
+                        </div>
+                    </div>
+                    <div id="dropdown-siswa" class="absolute left-0 right-0 mt-2 bg-white border border-slate-100 shadow-2xl rounded-2xl z-[60] max-h-60 overflow-y-auto hidden custom-scroll">
+                        <ul id="list-siswa" class="py-2"></ul>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- KELAS -->
+                    <div>
+                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Kelas</label>
+                        <input type="text" id="display-kelas" readonly placeholder="-" class="w-full p-4 bg-slate-50 border-2 border-transparent rounded-2xl font-bold text-slate-500 cursor-not-allowed">
+                    </div>
+                    <!-- NIS -->
+                    <div>
+                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">NIS</label>
+                        <input type="text" id="display-nis" readonly placeholder="-" class="w-full p-4 bg-slate-50 border-2 border-transparent rounded-2xl font-bold text-slate-500 cursor-not-allowed">
+                    </div>
+                </div>
+
+                <div>
+                    <label id="label-keterangan" class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Keterangan Kejadian</label>
+                    <textarea id="input-keterangan" rows="3" placeholder="Tulis rincian di sini..." class="w-full p-4 bg-white border-2 border-slate-100 rounded-2xl input-focus font-medium text-slate-700 transition-all"></textarea>
+                </div>
+
+                <button id="btn-submit" onclick="submitData()" class="w-full bg-angkasa-orange text-white py-5 rounded-2xl font-black text-lg shadow-lg shadow-orange-200 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center space-x-3">
+                    <i id="btn-icon" class="fas fa-save"></i>
+                    <span id="btn-text">SIMPAN DATA</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="py-6 text-center text-slate-400 text-xs font-medium">
+        <p>&copy; 2026 SMP Angkasa Husein | @copyright SMP ANGKASA HUSEIN</p>
+    </footer>
+
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 hidden z-[100] animate-bounce">
+        <div class="bg-emerald-500 text-white px-8 py-4 rounded-full shadow-2xl flex items-center space-x-3 font-bold">
+            <i class="fas fa-check-circle text-xl"></i>
+            <span>Data Berhasil Disimpan!</span>
+        </div>
+    </div>
+
+    <script>
+        const scriptURL = "https://script.google.com/macros/s/AKfycbyM02lapx0Hip9u13kKRo6RCmTRKoYdpG5Q0FOIMIYz9u_D2Js4Vgnmg72KCG5jc4bA/exec";
+        
+        let masterDataSiswa = [];
+        let selectedSiswa = null;
+
+        function updateUI() {
+            const jenis = document.getElementById('jenis-pantauan').value;
+            const title = document.getElementById('main-title');
+            const subTitle = document.getElementById('sub-title');
+            const labelKet = document.getElementById('label-keterangan');
+            const btnText = document.getElementById('btn-text');
+            if (jenis === "RAPIH") {
+                title.innerText = "Kerapihan Harian";
+                subTitle.innerText = "Pantauan Atribut, Seragam, dan Rambut";
+                labelKet.innerText = "Keterangan Kerapihan";
+                btnText.innerText = "SIMPAN KE DATA RAPIH";
+            } else {
+                title.innerText = "Pantauan Harian 5S";
+                subTitle.innerText = "Senyum, Salam, Sapa, Sopan, Santun";
+                labelKet.innerText = "Keterangan Kejadian 5S";
+                btnText.innerText = "SIMPAN KE DATA 5S";
+            }
+        }
+
+        async function loadSiswa() {
+            const statusIndicator = document.getElementById('status-indicator');
+            const statusText = document.getElementById('status-text');
+            try {
+                const response = await fetch(scriptURL);
+                masterDataSiswa = await response.json();
+                statusIndicator.classList.replace('bg-gray-400', 'bg-emerald-400');
+                statusText.innerText = "SISTEM ONLINE";
+                statusText.classList.add('text-emerald-400');
+            } catch (error) {
+                statusText.innerText = "SISTEM OFFLINE";
+                statusIndicator.classList.replace('bg-gray-400', 'bg-red-400');
+            }
+        }
+
+        function showDropdown() {
+            document.getElementById('dropdown-siswa').classList.remove('hidden');
+            filterSiswa();
+        }
+
+        function filterSiswa() {
+            const input = document.getElementById('search-siswa').value.toLowerCase();
+            const list = document.getElementById('list-siswa');
+            list.innerHTML = "";
+            
+            const filtered = masterDataSiswa.filter(siswa => {
+                return Object.values(siswa).some(val => val && val.toString().toLowerCase().includes(input));
+            });
+
+            if (filtered.length > 0) {
+                filtered.forEach(siswa => {
+                    const li = document.createElement('li');
+                    li.className = "px-6 py-3 hover:bg-orange-50 cursor-pointer flex justify-between items-center border-b border-slate-50 last:border-0";
+                    
+                    // Deteksi data agar Nama tampil di kiri
+                    let values = Object.values(siswa);
+                    let namaSiswa = values.find(v => v.toString().length > 10 && isNaN(v)) || "Nama Tidak Terbaca";
+                    let klsSiswa = values.find(v => v.toString().length <= 4) || "??";
+                    
+                    li.innerHTML = `
+                        <span class="font-bold text-slate-700">${namaSiswa}</span> 
+                        <span class="text-[10px] font-black bg-blue-50 text-blue-500 px-2 py-1 rounded-md uppercase border border-blue-100">${klsSiswa}</span>
+                    `;
+                    li.onclick = () => selectSiswa(siswa);
+                    list.appendChild(li);
+                });
+            } else {
+                list.innerHTML = `<li class="px-6 py-4 text-slate-400 italic text-center">Nama tidak ditemukan...</li>`;
+            }
+        }
+
+        function selectSiswa(siswa) {
+            let values = Object.values(siswa);
+            
+            // Logika Identifikasi Data
+            let nama = values.find(v => v.toString().length > 10 && isNaN(v)) || "Nama Tidak Terbaca";
+            let nis = values.find(v => !isNaN(v) && v.toString().length > 5) || "NIS Kosong";
+            let kelas = values.find(v => v.toString().length <= 4) || "Kelas ?";
+
+            // Pasang ke kotak yang tepat
+            document.getElementById('search-siswa').value = nama;  // Nama masuk kolom pencarian
+            document.getElementById('display-kelas').value = kelas; // Kelas masuk kotak Kelas
+            document.getElementById('display-nis').value = nis;     // NIS masuk kotak NIS
+            
+            document.getElementById('dropdown-siswa').classList.add('hidden');
+            selectedSiswa = { nama, kelas, nis };
+        }
+
+        async function submitData() {
+            const jenis = document.getElementById('jenis-pantauan').value;
+            const keterangan = document.getElementById('input-keterangan').value;
+            const btn = document.getElementById('btn-submit');
+            const btnIcon = document.getElementById('btn-icon');
+            const btnText = document.getElementById('btn-text');
+
+            if (!selectedSiswa || keterangan.trim() === "") {
+                alert("Mohon pilih siswa dan isi keterangan.");
+                return;
+            }
+
+            const payload = {
+                target_sheet: jenis === "RAPIH" ? "PANTAU HARIAN RAPIH" : "PANTAU HARIAN 5S",
+                nama: selectedSiswa.nama,
+                kelas: selectedSiswa.kelas,
+                nis: selectedSiswa.nis,
+                keterangan: keterangan
+            };
+
+            btn.disabled = true;
+            btnIcon.className = "loader mr-2";
+            btnText.innerText = "MENYIMPAN...";
+
+            try {
+                await fetch(scriptURL, { method: 'POST', body: JSON.stringify(payload) });
+                showToast();
+                document.getElementById('search-siswa').value = "";
+                document.getElementById('display-kelas').value = "";
+                document.getElementById('display-nis').value = "";
+                document.getElementById('input-keterangan').value = "";
+                selectedSiswa = null;
+            } catch (error) {
+                alert("Gagal mengirim data.");
+            } finally {
+                btn.disabled = false;
+                btnIcon.className = "fas fa-save";
+                updateUI();
+            }
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#search-siswa') && !e.target.closest('#dropdown-siswa')) {
+                document.getElementById('dropdown-siswa').classList.add('hidden');
+            }
+        });
+
+        window.onload = loadSiswa;
+    </script>
+</body>
+</html>
